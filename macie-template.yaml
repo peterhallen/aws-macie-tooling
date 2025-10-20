@@ -1,0 +1,44 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'AWS Macie Setup with S3 Findings Bucket'
+
+Parameters:
+  FindingPublishingFrequency:
+    Type: String
+    Default: FIFTEEN_MINUTES
+    AllowedValues:
+      - FIFTEEN_MINUTES
+      - ONE_HOUR
+      - SIX_HOURS
+    Description: How often Macie publishes findings
+
+Resources:
+  MacieSession:
+    Type: AWS::Macie::Session
+    Properties:
+      FindingPublishingFrequency: !Ref FindingPublishingFrequency
+      Status: ENABLED
+
+  MacieFindingsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'macie-findings-${AWS::AccountId}-${AWS::Region}'
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+Outputs:
+  MacieSessionArn:
+    Description: 'Macie Session Service Role ARN'
+    Value: !GetAtt MacieSession.ServiceRole
+    
+  FindingsBucket:
+    Description: 'S3 Bucket for Macie Findings'
+    Value: !Ref MacieFindingsBucket
